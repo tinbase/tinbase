@@ -646,15 +646,22 @@ export class AuthHandler {
       }
       // A logout deletes the session but leaves its refresh tokens revoked; if
       // the session is gone, the refresh token must not resurrect it.
+      // A refresh is the same session: it keeps what the session proved. GoTrue reads the level and the methods
+      // from the session; minted at the default here, a session that had passed a TOTP check came back aal1
+      // with amr [password], and every aal2-gated policy and server check refused the user from then on.
+      let proved: { aal?: string; amr?: { method: string; timestamp: number }[] } = {}
       if (row.session_id) {
-        const live = await this.db.query(`select 1 from auth.sessions where id = $1`, [row.session_id])
+        const live = await this.db.query(`select aal, amr from auth.sessions where id = $1`, [row.session_id])
         if (live.rows.length === 0) {
           return authError(400, 'refresh_token_not_found', 'Invalid Refresh Token: Refresh Token Not Found')
         }
+        const s = live.rows[0] as { aal: string | null; amr: unknown }
+        const amr = typeof s.amr === 'string' ? JSON.parse(s.amr) : s.amr
+        proved = { aal: s.aal ?? undefined, amr: Array.isArray(amr) ? amr : undefined }
       }
       await this.db.query(`update auth.refresh_tokens set revoked = true, updated_at = now() where token = $1`, [token])
       const ures = await this.db.query(`select * from auth.users where id = $1`, [row.user_id])
-      return json(200, await this.sessionFor(ures.rows[0] as UserRow, token, { sessionId: row.session_id ?? undefined }))
+      return json(200, await this.sessionFor(ures.rows[0] as UserRow, token, { sessionId: row.session_id ?? undefined, ...proved }))
     }
 
     if (grantType === 'pkce') {
@@ -2632,12 +2639,14 @@ export class AuthHandler {
     // Record the session before handing out a token that references it, so
     // /auth/v1/user can never see a valid-looking token with no session row.
     await this.db.query(
-      `insert into auth.sessions (id, user_id, not_after) values ($1, $2, $3)
+      `insert into auth.sessions (id, user_id, not_after, aal, amr) values ($1, $2, $3, $4, $5::jsonb)
        on conflict (id) do update set updated_at = now()`,
       [
         sessionId,
         user.id,
         this.config.sessionTimeboxSeconds ? new Date((now + this.config.sessionTimeboxSeconds) * 1000).toISOString() : null,
+        claims.aal,
+        JSON.stringify(claims.amr),
       ]
     )
     await this.db.query(

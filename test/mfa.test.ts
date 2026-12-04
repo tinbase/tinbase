@@ -61,6 +61,18 @@ describe('MFA (TOTP)', () => {
     expect(aal.data!.currentLevel).toBe('aal2')
   })
 
+  // A refresh is the same session. Minted at the default, the refreshed token was aal1 with amr [password]: an app
+  // whose policies need aal2 lost its data at the first refresh (supabase-js refreshes on its own).
+  it('keeps aal2 and its amr across a token refresh', async () => {
+    const { data, error } = await env.supabase.auth.refreshSession()
+    expect(error).toBeNull()
+    const claims = JSON.parse(Buffer.from(data.session!.access_token.split('.')[1]!, 'base64url').toString())
+    expect(claims.aal).toBe('aal2')
+    expect(claims.amr.map((a: { method: string }) => a.method)).toEqual(['password', 'totp'])
+    const aal = await env.supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+    expect(aal.data!.currentLevel).toBe('aal2')
+  })
+
   it('rejects replaying an already-verified challenge', async () => {
     const { data: ch } = await env.supabase.auth.mfa.challenge({ factorId })
     const code = await totpNow(secret)
