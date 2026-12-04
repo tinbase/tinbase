@@ -71,6 +71,10 @@ create table if not exists auth.sessions (
   updated_at timestamptz default now(),
   not_after timestamptz
 );
+-- What the session has proved (GoTrue: sessions.aal + mfa_amr_claims): a refresh hands out a token at the
+-- same level, so a session that passed a TOTP check stays aal2 until it ends.
+alter table auth.sessions add column if not exists aal text;
+alter table auth.sessions add column if not exists amr jsonb;
 
 create table if not exists auth.one_time_tokens (
   id uuid primary key default gen_random_uuid(),
@@ -340,6 +344,10 @@ create table if not exists auth.sessions (
   updated_at timestamptz default now(),
   not_after timestamptz
 );
+-- What the session has proved (GoTrue: sessions.aal + mfa_amr_claims): a refresh hands out a token at the
+-- same level, so a session that passed a TOTP check stays aal2 until it ends.
+alter table auth.sessions add column if not exists aal text;
+alter table auth.sessions add column if not exists amr jsonb;
 
 create index if not exists sessions_user_id_idx on auth.sessions(user_id);
 
