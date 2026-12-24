@@ -1,6 +1,6 @@
 {
   "name": "tinbase",
-  "version": "0.25.0",
+  "version": "0.25.1",
   "description": "A Docker-free, Supabase-compatible local backend — real Postgres (embedded native or PGlite/WASM), wire-compatible with supabase-js.",
   "type": "module",
   "author": "Sanket Sahu",
@@ -67,6 +67,6 @@
   "optionalDependencies": {
     "esbuild": "^0.28.0",
     "nodemailer": "^7.0.0",
-    "pg-mem": "npm:@tinbase/pg-mem@^4.0.7"
+    "pg-mem": "npm:@tinbase/pg-mem@^4.0.8"
   }
 }

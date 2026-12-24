@@ -6,6 +6,14 @@ All notable changes to tinbase are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.25.1]
+
+### Changed
+
+- The optional pg-mem engine now requires `@tinbase/pg-mem` 4.0.8 or later (with `@tinbase/pgsql-ast-parser`
+  12.2.3), so an upgrade of tinbase also moves an old lockfile off earlier pg-mem releases. The native and
+  wasm engines are unaffected.
+
 ## [0.25.0]
 
 ### Added
